@@ -10,6 +10,22 @@ The demo business is **Marlowe & Finch Studio**, a fictional hair, skin and
 massage studio. Every customer, booking and price in the seed data is
 **sample data, labelled as such** — there are no real clients behind it.
 
+
+## Live demo
+
+- **App:** https://slotdesk-dun.vercel.app
+- **Source:** https://github.com/zainulabidin-dev/slotdesk
+- **Showcase:** https://zain-studio-omega.vercel.app/projects/slotdesk
+
+The live demo runs on seeded sample data (in-memory store), so bookings
+reset on cold starts. Set `MONGODB_URI` to persist.
+
+## Screenshots
+
+Booking flow, admin diary and mobile views are in
+[`docs/screenshots/`](docs/screenshots/) and on the portfolio showcase
+above.
+
 ## Why the availability can be trusted
 
 The slot grid is not a guess. A time is only offered when the whole
