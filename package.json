@@ -1,0 +1,23 @@
+{
+  "name": "slotdesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SlotDesk — appointment booking system for local service businesses (React, Node, Express, MongoDB-ready)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "npm --prefix client run build",
+    "check": "npm --prefix server run check",
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "start": "npm --prefix server start",
+    "test": "npm --prefix server test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  }
+}
