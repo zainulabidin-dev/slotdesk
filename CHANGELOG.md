@@ -1,5 +1,10 @@
 # Changelog
 
+## Premium UI redesign — 2026-12-29
+
+- "Plum & Brass Atelier" identity: plum-lacquer top bar with brass foil, ivory paper parallax layers, pointer-tracked CSS 3D tilt + sheen on service/team/KPI/ticket/summary cards (`useTilt`), tactile date/slot chips, perforated summary ticket, shine/press micro-interactions, entrance motion, `prefers-reduced-motion` fallback, responsive hardening 320–1920px. Function, data and auth unchanged.
+
+
 ## QA responsive fix — 2026-12-29
 
 - Fixed horizontal overflow on mobile/tablet: grid items (`.book-layout > *`, panels, auto-fill grids) now `min-width: 0` so they shrink below content min-width instead of forcing a ~1022px layout. Verified by live CSS injection at 320/375/768px.

@@ -2,6 +2,7 @@ import { useState } from "react";
 import Icon from "./components/Icon.jsx";
 import { ErrorView, LoadingView } from "./components/StateViews.jsx";
 import { useSlotDesk } from "./hooks/useSlotDesk.js";
+import { useTilt } from "./hooks/useTilt.js";
 import { api } from "./lib/api.js";
 import AdminView from "./views/AdminView.jsx";
 import BookView from "./views/BookView.jsx";
@@ -16,6 +17,9 @@ const VIEWS = [
 
 export default function App() {
   const [view, setView] = useState("book");
+  // Tilt decorative cards only — the summary panel holds the details form,
+  // so it stays still for typing/clicking.
+  useTilt(".service-card, .team-card, .kpi-card, .ticket");
   const {
     business, services, staff, bookings, stats, user, loading, error,
     reload, refreshDiary, refreshServices, login, register, logout,
