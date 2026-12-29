@@ -18,7 +18,8 @@ massage studio. Every customer, booking and price in the seed data is
 - **Showcase:** https://zain-studio-omega.vercel.app/projects/slotdesk
 
 The live demo runs on seeded sample data (in-memory store), so bookings
-reset on cold starts. Set `MONGODB_URI` to persist.
+reset on cold starts. Set `MONGODB_URI` to persist. The admin diary is
+behind sign-in — use the labelled demo accounts below.
 
 ## Screenshots
 
@@ -48,7 +49,7 @@ second request gets a `409` and a refreshed grid.
 - Validated details form (name, email, phone, notes) on client and server
 - Confirmation ticket with a reference code (`SD-XXXXXX`), status *pending*
 
-**Admin diary** (no login in this demo — see limitations)
+**Admin diary** (staff/admin sign-in — see Authentication below)
 
 - KPI cards: bookings today, awaiting confirmation, this week's takings
   (confirmed/completed), cancellation rate
@@ -64,11 +65,51 @@ second request gets a `409` and a refreshed grid.
 - Plain JavaScript throughout — React + Vite client, Node + Express API
 - MongoDB-ready via Mongoose when `MONGODB_URI` is set; seeded in-memory
   demo store otherwise (demo data resets on restart — labelled in the UI)
-- Security headers, JSON body limits, CORS allow-list, and a basic per-IP
-  rate guard on the public booking endpoint
-- 18 automated tests (`node:test`): slot generation, buffer handling,
+- Authentication with bcrypt-hashed passwords, a JWT session in an
+  httpOnly cookie, and role-based access (admin / staff) enforced by the API
+- Security headers, JSON body limits, CORS allow-list, a basic per-IP rate
+  guard on the public booking endpoint and a stricter one on sign-in
+- 26 automated tests (`node:test`): slot generation, buffer handling,
   overlap/conflict rejection, closed-day and past-booking rejection,
-  status transitions, validation, stats and API smoke tests
+  status transitions, validation, stats, API smoke tests, and auth
+  (hashing, login, 401/403 gates, registration validation)
+
+## Authentication & roles
+
+Booking an appointment, browsing services/team and checking availability
+are **public**. Everything that exposes customer data or changes the
+catalogue needs a signed-in account:
+
+| Capability | Public | Staff | Admin |
+| --- | :---: | :---: | :---: |
+| Book, view services/team, availability | ✓ | ✓ | ✓ |
+| Diary list, stats, confirm/complete/cancel bookings | | ✓ | ✓ |
+| Add/edit/hide services, rota changes | | | ✓ |
+| Create another admin account | | | ✓ |
+
+- Passwords are hashed with **bcrypt** (`bcryptjs`, pure JS) — plaintext is
+  never stored, and login errors don't reveal whether an email exists.
+- The session is a signed **JWT in an httpOnly cookie** (`SameSite=Lax`,
+  `Secure` in production, 12-hour expiry). Sign-in/register attempts are
+  rate-limited to 10 per 15 minutes per IP.
+- **Self-registration creates staff accounts only** — nobody can register
+  themselves as admin. Set `ALLOW_PUBLIC_REGISTRATION=false` so only a
+  signed-in admin can create accounts.
+- Endpoints: `POST /api/auth/register`, `POST /api/auth/login`,
+  `POST /api/auth/logout`, `GET /api/auth/me`.
+
+**Demo accounts (sample data, seeded in-memory only):**
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@slotdesk.demo` | `demo-admin-123` |
+| Staff | `staff@slotdesk.demo` | `demo-staff-123` |
+
+These are public demo credentials so the diary can be explored; they are
+hashed at seed time and reset with the server. Before any real deployment,
+override them (`DEMO_ADMIN_EMAIL`/`DEMO_ADMIN_PASSWORD`,
+`DEMO_STAFF_EMAIL`/`DEMO_STAFF_PASSWORD`) or disable seeding entirely with
+`SEED_DEMO_ACCOUNTS=false`, and set a real `JWT_SECRET`.
 
 ## Run it locally
 
@@ -98,6 +139,11 @@ Server (`server/.env.example`):
 | `PORT` | `4400` | API port |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Comma-separated CORS origins |
 | `MONGODB_URI` | _(empty)_ | Set to persist in MongoDB; empty = in-memory demo |
+| `JWT_SECRET` | _(ephemeral)_ | Signs session JWTs; **required in production** |
+| `SEED_DEMO_ACCOUNTS` | `true` | Seed the labelled demo logins (in-memory only) |
+| `DEMO_ADMIN_EMAIL` / `DEMO_ADMIN_PASSWORD` | demo values | Override the demo admin login |
+| `DEMO_STAFF_EMAIL` / `DEMO_STAFF_PASSWORD` | demo values | Override the demo staff login |
+| `ALLOW_PUBLIC_REGISTRATION` | `true` | `false` = only an admin can create accounts |
 
 Client (`client/.env.example`): `VITE_API_URL` — API base URL in
 development; production builds use same-origin `/api`.
@@ -118,8 +164,8 @@ slotdesk/
 │   ├── src/
 │   │   ├── config/         Environment + demo business configuration
 │   │   ├── middleware/     Security headers, errors, rate limit
-│   │   ├── routes/         services, staff, bookings (+ availability)
-│   │   ├── services/       BookingService — all diary rules live here
+│   │   ├── routes/         auth, services, staff, bookings (+ availability)
+│   │   ├── services/       BookingService (diary rules), AuthService (users/roles)
 │   │   ├── store/          MemoryStore / MongoStore / seed data
 │   │   └── utils/          Validation, wall-clock time helpers, errors
 │   └── tests/              node:test suites (service + API)
@@ -137,9 +183,12 @@ Deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## Demo limitations (honest list)
 
-- **No admin authentication.** The diary is open by design so the demo can
-  be explored; a production build puts it behind a login before any real
-  customer data touches it.
+- **User accounts are in-memory only.** Demo logins are re-seeded (and
+  re-hashed) on every start and self-registered accounts reset on restart
+  or serverless cold start, even when bookings persist in MongoDB. A
+  production build moves users into the database, disables/overrides the
+  demo accounts, sets `JWT_SECRET`, and usually turns public registration
+  off. There is no password-reset or email-verification flow yet.
 - **In-memory by default.** Without `MONGODB_URI`, data re-seeds on every
   restart (and may reset between serverless invocations). Set the variable
   to persist.

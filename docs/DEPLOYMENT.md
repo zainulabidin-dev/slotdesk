@@ -35,7 +35,10 @@ Vite inlines it), and set the API's `CLIENT_ORIGIN` to the site's origin.
 
 ## Before real customers
 
-- Put the admin diary behind authentication (it is open in the demo).
+- Set a real `JWT_SECRET`, and override or disable the seeded demo
+  accounts (`DEMO_*` / `SEED_DEMO_ACCOUNTS=false`). Consider
+  `ALLOW_PUBLIC_REGISTRATION=false` so only an admin creates accounts.
+  Note user accounts are in-memory only and reset on restart.
 - Set `MONGODB_URI`; in-memory mode loses bookings on restart.
 - Replace the seed data and `server/src/config/business.js` with the real
   business, services and rotas.

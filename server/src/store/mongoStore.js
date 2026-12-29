@@ -87,7 +87,7 @@ export class MongoStore {
     return toPlain(await this.Service.create({ _id: id, ...rest }));
   }
   async updateService(id, patch) {
-    return toPlain(await this.Service.findByIdAndUpdate(id, patch, { new: true }).lean());
+    return toPlain(await this.Service.findByIdAndUpdate(id, patch, { new: true, runValidators: true }).lean());
   }
 
   async listStaff() { return (await this.Staff.find().lean()).map(toPlain); }
@@ -95,6 +95,9 @@ export class MongoStore {
   async createStaff(member) {
     const { id, ...rest } = member;
     return toPlain(await this.Staff.create({ _id: id, ...rest }));
+  }
+  async updateStaff(id, patch) {
+    return toPlain(await this.Staff.findByIdAndUpdate(id, patch, { new: true, runValidators: true }).lean());
   }
 
   async listBookings() { return (await this.Booking.find().lean()).map(toPlain); }
@@ -104,6 +107,6 @@ export class MongoStore {
     return toPlain(await this.Booking.create({ _id: id, ...rest }));
   }
   async updateBooking(id, patch) {
-    return toPlain(await this.Booking.findByIdAndUpdate(id, patch, { new: true }).lean());
+    return toPlain(await this.Booking.findByIdAndUpdate(id, patch, { new: true, runValidators: true }).lean());
   }
 }

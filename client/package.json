@@ -1,6 +1,6 @@
 {
   "name": "slotdesk-client",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "SlotDesk client — React + Vite booking flow and admin dashboard",
   "type": "module",

@@ -16,9 +16,10 @@ const STATUS_FILTERS = [
   { value: "no-show", label: "No-show" },
 ];
 
-// Admin diary. This demo intentionally has no login (documented in the
-// README) — a production build puts this view behind authentication.
-export default function AdminView({ bookings, stats, onStatusChange }) {
+// Admin diary, behind staff/admin sign-in (the API enforces it too — this
+// view only renders for a signed-in user). Staff and admin both run the
+// diary; catalogue and rota changes are admin-only in Services & team.
+export default function AdminView({ bookings, stats, user, onStatusChange }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const today = todayString();
@@ -46,6 +47,11 @@ export default function AdminView({ bookings, stats, onStatusChange }) {
 
   return (
     <div className="admin-layout">
+      {user && (
+        <p className="muted small" style={{ margin: 0 }}>
+          Signed in as {user.name} ({user.role}{user.demo ? ", demo account" : ""}).
+        </p>
+      )}
       <KpiCards stats={stats} />
 
       <div className="admin-columns">

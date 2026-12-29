@@ -97,3 +97,82 @@ export function validateStatusInput(input = {}) {
   }
   return status;
 }
+
+// ---- Auth & staff inputs --------------------------------------------------
+
+export const ROLES = ["admin", "staff"];
+
+function cleanEmail(value) {
+  const email = typeof value === "string" ? value.trim().toLowerCase() : "";
+  if (!EMAIL_PATTERN.test(email) || email.length > 120) {
+    throw new ValidationError("email must be a valid email address.");
+  }
+  return email;
+}
+
+function cleanPassword(value) {
+  if (typeof value !== "string" || value.length < 8 || value.length > 128) {
+    throw new ValidationError("password must be 8-128 characters.");
+  }
+  return value;
+}
+
+export function validateRegisterInput(input = {}) {
+  const name = cleanString(input.name, "name", { min: 2, max: 80 });
+  const email = cleanEmail(input.email);
+  const password = cleanPassword(input.password);
+  let role = "staff";
+  if (input.role !== undefined) {
+    if (!ROLES.includes(input.role)) {
+      throw new ValidationError(`role must be one of: ${ROLES.join(", ")}.`);
+    }
+    role = input.role;
+  }
+  return { name, email, password, role };
+}
+
+export function validateLoginInput(input = {}) {
+  const email = cleanEmail(input.email);
+  if (typeof input.password !== "string" || input.password.length === 0 || input.password.length > 128) {
+    throw new ValidationError("password is required.");
+  }
+  return { email, password: input.password };
+}
+
+export function validateStaffInput(input = {}, { partial = false } = {}) {
+  const out = {};
+  const has = (key) => input[key] !== undefined;
+
+  if (!partial || has("name")) out.name = cleanString(input.name, "name", { min: 2, max: 80 });
+  if (!partial || has("role")) out.role = cleanString(input.role, "role", { min: 2, max: 80 });
+  if (!partial || has("workingDays")) {
+    const days = input.workingDays;
+    if (
+      !Array.isArray(days) || days.length === 0 ||
+      days.some((d) => !Number.isInteger(d) || d < 0 || d > 6)
+    ) {
+      throw new ValidationError("workingDays must be a non-empty array of day numbers 0 (Sunday) to 6 (Saturday).");
+    }
+    out.workingDays = [...new Set(days)].sort((a, b) => a - b);
+  }
+  if (!partial || has("startTime")) out.startMinutes = parseTime(input.startTime, "startTime");
+  if (!partial || has("endTime")) out.endMinutes = parseTime(input.endTime, "endTime");
+  if (out.startMinutes !== undefined && out.endMinutes !== undefined && out.endMinutes <= out.startMinutes) {
+    throw new ValidationError("endTime must be after startTime.");
+  }
+  if (has("serviceIds")) {
+    if (!Array.isArray(input.serviceIds) || input.serviceIds.some((id) => typeof id !== "string" || !id.trim())) {
+      throw new ValidationError("serviceIds must be an array of service id strings.");
+    }
+    out.serviceIds = [...new Set(input.serviceIds.map((id) => id.trim()))];
+  } else if (!partial) {
+    out.serviceIds = [];
+  }
+  if (has("active")) {
+    if (typeof input.active !== "boolean") throw new ValidationError("active must be true or false.");
+    out.active = input.active;
+  } else if (!partial) {
+    out.active = true;
+  }
+  return out;
+}

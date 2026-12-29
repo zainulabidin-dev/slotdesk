@@ -8,6 +8,7 @@ import {
   STATUS_TRANSITIONS,
   validateBookingInput,
   validateServiceInput,
+  validateStaffInput,
   validateStatusInput,
 } from "../utils/validation.js";
 
@@ -111,6 +112,44 @@ export class BookingService {
       .filter((m) => m.active)
       .map((m) => decorateStaff(m, byId))
       .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async #assertServiceIdsExist(serviceIds) {
+    if (!serviceIds?.length) return;
+    const services = await this.store.listServices();
+    const known = new Set(services.map((s) => s.id));
+    const unknown = serviceIds.filter((id) => !known.has(id));
+    if (unknown.length > 0) {
+      throw new ValidationError(`Unknown service id(s): ${unknown.join(", ")}.`);
+    }
+  }
+
+  async #decorateOneStaff(member) {
+    const services = await this.store.listServices();
+    return decorateStaff(member, new Map(services.map((s) => [s.id, s])));
+  }
+
+  // Admin-only rota management (enforced in the staff router).
+  async createStaffMember(input) {
+    const data = validateStaffInput(input);
+    await this.#assertServiceIdsExist(data.serviceIds);
+    const timestamp = nowIso();
+    const member = await this.store.createStaff({
+      id: randomUUID(), ...data, createdAt: timestamp, updatedAt: timestamp,
+    });
+    return this.#decorateOneStaff(member);
+  }
+
+  async updateStaffMember(id, input) {
+    const existing = await this.store.getStaff(id);
+    if (!existing) throw new NotFoundError("Staff member not found.");
+    const patch = validateStaffInput(input, { partial: true });
+    await this.#assertServiceIdsExist(patch.serviceIds);
+    const start = patch.startMinutes ?? existing.startMinutes;
+    const end = patch.endMinutes ?? existing.endMinutes;
+    if (end <= start) throw new ValidationError("endTime must be after startTime.");
+    const updated = await this.store.updateStaff(id, { ...patch, updatedAt: nowIso() });
+    return this.#decorateOneStaff(updated);
   }
 
   // ---- Availability -------------------------------------------------------

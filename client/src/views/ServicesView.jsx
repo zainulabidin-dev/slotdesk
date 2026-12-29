@@ -5,9 +5,12 @@ import ServiceForm from "../components/ServiceForm.jsx";
 import { api } from "../lib/api.js";
 import { dayShort, durationLabel, initials, money } from "../lib/format.js";
 
-// Services & team management. Services are deactivated rather than deleted,
-// so past bookings keep their meaning and a service can return later.
-export default function ServicesView({ services, staff, onServicesChanged }) {
+// Services & team. The catalogue and rota are public to read; adding,
+// editing and deactivating services is admin-only (enforced by the API —
+// the controls below simply don't render for anyone else). Services are
+// deactivated rather than deleted, so past bookings keep their meaning.
+export default function ServicesView({ services, staff, user, onServicesChanged }) {
+  const isAdmin = user?.role === "admin";
   const [editing, setEditing] = useState(null); // service object, "new", or null
   const [busyId, setBusyId] = useState(null);
   const [error, setError] = useState("");
@@ -40,9 +43,11 @@ export default function ServicesView({ services, staff, onServicesChanged }) {
       <section className="panel">
         <div className="panel-head">
           <h2>Services</h2>
-          <button type="button" className="btn btn-primary btn-small" onClick={() => setEditing("new")}>
-            <Icon name="plus" size={15} /> Add service
-          </button>
+          {isAdmin && (
+            <button type="button" className="btn btn-primary btn-small" onClick={() => setEditing("new")}>
+              <Icon name="plus" size={15} /> Add service
+            </button>
+          )}
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
         <div className="table-wrap">
@@ -73,19 +78,21 @@ export default function ServicesView({ services, staff, onServicesChanged }) {
                     </span>
                   </td>
                   <td>
-                    <span className="row-actions">
-                      <button type="button" className="btn btn-small btn-quiet" onClick={() => setEditing(service)}>
-                        <Icon name="pencil" size={14} /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-small btn-quiet"
-                        disabled={busyId === service.id}
-                        onClick={() => toggleActive(service)}
-                      >
-                        {service.active ? "Deactivate" : "Reactivate"}
-                      </button>
-                    </span>
+                    {isAdmin && (
+                      <span className="row-actions">
+                        <button type="button" className="btn btn-small btn-quiet" onClick={() => setEditing(service)}>
+                          <Icon name="pencil" size={14} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-small btn-quiet"
+                          disabled={busyId === service.id}
+                          onClick={() => toggleActive(service)}
+                        >
+                          {service.active ? "Deactivate" : "Reactivate"}
+                        </button>
+                      </span>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -93,8 +100,11 @@ export default function ServicesView({ services, staff, onServicesChanged }) {
           </table>
         </div>
         <p className="muted small">
-          New services are bookable straight away, but no staff member offers them until
-          their rota is updated — the booking page only shows staff who can do a service.
+          {isAdmin
+            ? "New services are bookable straight away, but no staff member offers them until their rota is updated — the booking page only shows staff who can do a service."
+            : user
+              ? "You're signed in as staff: the catalogue is read-only for your role. An admin can add, edit or hide services."
+              : "This catalogue is public to browse. Service management needs an admin sign-in."}
         </p>
       </section>
 

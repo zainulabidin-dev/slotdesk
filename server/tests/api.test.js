@@ -7,6 +7,7 @@ import { addDays, dayOfWeek, todayString } from "../src/utils/time.js";
 
 let server;
 let base;
+let adminCookie;
 
 before(async () => {
   const service = new BookingService(new MemoryStore());
@@ -14,6 +15,16 @@ before(async () => {
   server = createApp(service).listen(0);
   await new Promise((resolve) => server.once("listening", resolve));
   base = `http://127.0.0.1:${server.address().port}`;
+
+  // Diary/stats endpoints need a session now: sign in with the seeded
+  // labelled demo admin account and reuse its cookie below.
+  const login = await fetch(`${base}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "admin@slotdesk.demo", password: "demo-admin-123" }),
+  });
+  assert.equal(login.status, 200);
+  adminCookie = login.headers.get("set-cookie").split(";")[0];
 });
 
 after(() => server.close());
@@ -87,11 +98,14 @@ test("availability, booking creation and conflict over HTTP", async () => {
   // Admin can confirm it, and the diary lists it under search.
   const confirmed = await call(`/api/bookings/${created.body.booking.id}/status`, {
     method: "PATCH",
+    headers: { "Content-Type": "application/json", Cookie: adminCookie },
     body: JSON.stringify({ status: "confirmed" }),
   });
   assert.equal(confirmed.body.booking.status, "confirmed");
 
-  const found = await call(`/api/bookings?search=${created.body.booking.reference}`);
+  const found = await call(`/api/bookings?search=${created.body.booking.reference}`, {
+    headers: { Cookie: adminCookie },
+  });
   assert.equal(found.body.bookings.length, 1);
 });
 
@@ -106,7 +120,7 @@ test("validation errors, unknown routes and stats", async () => {
   const missing = await call("/api/does-not-exist");
   assert.equal(missing.status, 404);
 
-  const stats = await call("/api/stats");
+  const stats = await call("/api/stats", { headers: { Cookie: adminCookie } });
   assert.equal(stats.status, 200);
   assert.equal(stats.body.stats.occupancy.length, 7);
   assert.ok(stats.body.stats.pendingCount >= 1);

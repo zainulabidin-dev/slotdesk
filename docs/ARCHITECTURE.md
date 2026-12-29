@@ -84,7 +84,12 @@ Snapshots mean price or rota edits never rewrite yesterday's diary.
 ## Security notes
 
 Security headers on every response, 100 KB JSON body limit, CORS
-allow-list from `CLIENT_ORIGIN` (plus Vercel's own URLs), and a per-IP
-rate guard (120 booking attempts / 10 min / process) on the public
-`POST /api/bookings`. There is deliberately **no authentication** in this
-demo — see the README limitations before putting real data in it.
+allow-list from `CLIENT_ORIGIN` (plus Vercel's own URLs, with credentials
+for the session cookie), a per-IP rate guard (120 booking attempts /
+10 min / process) on the public `POST /api/bookings`, and a stricter one
+(10 / 15 min) on the credential endpoints. Passwords are bcrypt-hashed;
+the session is a JWT in an httpOnly cookie (`SameSite=Lax`, `Secure` in
+production). Roles: staff run the diary, admins also manage services,
+rotas and admin accounts; self-registration is staff-only. User accounts
+are in-memory only (demo logins re-seed on restart) — see the README
+limitations before putting real data in it.

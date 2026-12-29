@@ -22,6 +22,13 @@ export class MemoryStore {
   async listStaff() { return [...this.staff.values()].map((s) => structuredClone(s)); }
   async getStaff(id) { const s = this.staff.get(id); return s ? structuredClone(s) : null; }
   async createStaff(member) { this.staff.set(member.id, structuredClone(member)); return structuredClone(member); }
+  async updateStaff(id, patch) {
+    const existing = this.staff.get(id);
+    if (!existing) return null;
+    const updated = { ...existing, ...patch, id };
+    this.staff.set(id, structuredClone(updated));
+    return structuredClone(updated);
+  }
 
   async listBookings() { return [...this.bookings.values()].map((b) => structuredClone(b)); }
   async getBooking(id) { const b = this.bookings.get(id); return b ? structuredClone(b) : null; }
