@@ -1,5 +1,10 @@
 # Changelog
 
+## QA responsive fix — 2026-12-29
+
+- Fixed horizontal overflow on mobile/tablet: grid items (`.book-layout > *`, panels, auto-fill grids) now `min-width: 0` so they shrink below content min-width instead of forcing a ~1022px layout. Verified by live CSS injection at 320/375/768px.
+- Accessibility: added a skip-to-content link and a page `h1` (visually hidden, brand styling unchanged); main landmark is now focusable via the skip link.
+
 ## 1.1.0 — Authentication & roles (2026-12-29)
 
 - Register/login/logout/`/auth/me` with bcrypt-hashed passwords

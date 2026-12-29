@@ -33,6 +33,8 @@ export default function App() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <h1 className="visually-hidden">SlotDesk — appointment booking</h1>
       <header className="topbar">
         <div className="topbar-inner">
           <div className="brand">
@@ -86,7 +88,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="page">
+      <main className="page" id="main-content" tabIndex={-1}>
         {loading ? (
           <LoadingView />
         ) : error ? (
