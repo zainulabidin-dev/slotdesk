@@ -22,6 +22,7 @@ const STATUS_FILTERS = [
 export default function AdminView({ bookings, stats, user, onStatusChange }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
+  const [dateRange, setDateRange] = useState("all");
   const today = todayString();
 
   const todaysBookings = useMemo(
@@ -33,6 +34,8 @@ export default function AdminView({ bookings, stats, user, onStatusChange }) {
     const term = search.trim().toLowerCase();
     return bookings.filter((b) => {
       if (status && b.status !== status) return false;
+      if (dateRange === "today" && b.date !== today) return false;
+      if (dateRange === "upcoming" && b.date < today) return false;
       if (
         term &&
         !`${b.customerName} ${b.email} ${b.phone} ${b.reference} ${b.serviceName} ${b.staffName}`
@@ -43,7 +46,7 @@ export default function AdminView({ bookings, stats, user, onStatusChange }) {
       }
       return true;
     });
-  }, [bookings, search, status]);
+  }, [bookings, search, status, dateRange, today]);
 
   return (
     <div className="admin-layout">
@@ -112,6 +115,11 @@ export default function AdminView({ bookings, stats, user, onStatusChange }) {
             {STATUS_FILTERS.map((option) => (
               <option key={option.value} value={option.value}>{option.label}</option>
             ))}
+          </select>
+          <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} aria-label="Filter bookings by date">
+            <option value="all">All dates</option>
+            <option value="today">Today</option>
+            <option value="upcoming">Today and upcoming</option>
           </select>
         </div>
         <BookingTable bookings={filtered} onStatusChange={onStatusChange} />
